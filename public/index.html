@@ -21,6 +21,9 @@
   nav .links a{color:var(--dim);text-decoration:none;margin-left:28px;transition:color .2s}
   nav .links a:hover{color:var(--gold)}
   nav .links a.v:hover{color:var(--violet)}
+  nav .links a.secret{margin-left:22px;opacity:.5}
+  nav .links a.secret:hover{opacity:1;color:var(--gold)}
+  nav .links a.secret svg{vertical-align:-2px}
   .hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 22px}
   .kicker{font-size:12px;letter-spacing:6px;color:var(--fog);text-transform:uppercase;margin-bottom:26px}
   h1.logo{font-size:clamp(84px,20vw,240px);font-weight:400;letter-spacing:.18em;margin-left:.18em;line-height:1;
@@ -81,6 +84,7 @@
       <a href="words.html">Words</a>
       <a class="v" href="ibid-dreams.html">Dreams</a>
       <a href="media.html">Media</a>
+      <a class="secret" href="bookmarks.html" aria-label="Bookmarks"><svg width="12" height="15" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M2 1.5h8V14.5L6 11.4 2 14.5z"/></svg></a>
     </div>
   </nav>
 
