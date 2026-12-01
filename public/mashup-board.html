@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<!-- MASHUP BOARD v1.1 — Dec 1, 2026
+<!-- MASHUP BOARD v1.2 — Dec 1, 2026
+     v1.2: fix — fight winner buttons now rebuild the output, so the
+     [CONFLICT RESOLUTION] block actually lands in the prompt (in v1.0/v1.1
+     they refreshed the panel only, and the resolution never reached the text).
      Mix gadgetify engines by section: one CORE, one STYLE donor, one GUARD donor,
      one subject filling every engine's variable.
      v1.0: 12 engines sliced verbatim from the filed specimens (pseudocode-prompt
@@ -68,7 +71,7 @@
 <body>
 <header>
   <h1>MASHUP <span>BOARD</span></h1>
-  <div class="sub">Mix gadgetify engines by section — one core, one style donor, one guard donor, one subject in every slot. v1.1 · 85 engines</div>
+  <div class="sub">Mix gadgetify engines by section — one core, one style donor, one guard donor, one subject in every slot. v1.2 · 85 engines</div>
 </header>
 <div class="wrap">
 
@@ -225,7 +228,7 @@ function renderFights(){
       `<button data-k="${f.key}" data-w="donor" class="${win === 'donor' ? 'win' : ''}">donor wins</button>`;
     list.appendChild(div);
   });
-  list.querySelectorAll('button').forEach(b => b.onclick = () => { state.winners[b.dataset.k] = b.dataset.w; renderAll(false); });
+  list.querySelectorAll('button').forEach(b => b.onclick = () => { state.winners[b.dataset.k] = b.dataset.w; renderAll(); });
   return fights;
 }
 
