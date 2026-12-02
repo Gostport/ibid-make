@@ -1,6 +1,9 @@
 name: Deploy to Firebase Hosting
-# v1.1 — Replaced deprecated `--token` auth with a service account key.
+# v1.2 — Multisite: deploy both hosting sites in the project.
 # CHANGELOG:
+#   v1.2 — deploy target now covers both sites: hosting:ibid-make and
+#          hosting:other-kipkennedy (site other-kipkennedy serves
+#          other.kipkennedy.com from the repo's public-other/ folder).
 #   v1.1 — auth via google-github-actions/auth + FIREBASE_SERVICE_ACCOUNT secret
 #          (GOOGLE_APPLICATION_CREDENTIALS); dropped `--token` (deprecated,
 #          slated for removal in a future firebase-tools major version).
@@ -25,4 +28,4 @@ jobs:
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-      - run: firebase deploy --only hosting:ibid-make --project gen-lang-client-0205104288
+      - run: firebase deploy --only hosting:ibid-make,hosting:other-kipkennedy --project gen-lang-client-0205104288
