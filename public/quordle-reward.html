@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<!-- quordle-reward v1.0 — Dec 4, 2026. Quordle with a reward row pre-played on
-     every board, so no guess is ever blind. Built for Kip. -->
+<!-- quordle-reward v1.1 — Dec 4, 2026. Changelog: v1.1 — Rescue rules per Kip's correction:
+     TWO reward words pre-played on every board (was one), 7 guesses of your own (was 8).
+     v1.0 — first build: one reward row per board, 8 guesses. Built for Kip. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -64,7 +65,7 @@
   <header>
     <div class="kicker">A reward game</div>
     <h1>QUORDLE REWARD</h1>
-    <p class="sub">Four words at once &mdash; but every board opens with a <b style="color:var(--gold)">reward row</b> already played for you (gold outline). No blind guesses: work from what the reward tells you. Eight guesses of your own.</p>
+    <p class="sub">Four words at once &mdash; but every board opens with <b style="color:var(--gold)">two reward words</b> already played for you (gold outline) — the Rescue way. No blind guesses: work from what the rewards tell you. Seven guesses of your own.</p>
   </header>
   <div class="bar">
     <button class="btn" id="dailyBtn">TODAY'S GAME</button>
@@ -74,7 +75,7 @@
   <div id="status"></div>
   <div class="boards" id="boards"></div>
   <div class="kb" id="kb"></div>
-  <footer>reward row first, then it's all deduction &middot; built Dec 4, 2026</footer>
+  <footer>two reward words first, then it's all deduction &middot; built Dec 4, 2026</footer>
 </div>
 <script>
 "use strict";
@@ -126,13 +127,21 @@ function newGame(seed){
     targets.push(pool.splice(idx, 1)[0]);
   }
   for (b = 0; b < 4; b++) {
-    var reward = pickReward(targets[b], rnd);
-    var bd = { rows: [{ word: reward, res: score(reward, targets[b]), reward: true }], solved: false };
-    bd.rows[0].res.forEach(function(c, i){ bumpKey(reward[i], c); });
+    var bd = { rows: [], solved: false };
+    var usedRewards = {};
+    for (var ri = 0; ri < 2; ri++) {
+      var reward = pickReward(targets[b], rnd);
+      var guard = 0;
+      while (usedRewards[reward] && guard < 50) { reward = pickReward(targets[b], rnd); guard++; }
+      usedRewards[reward] = 1;
+      var rr = { word: reward, res: score(reward, targets[b]), reward: true };
+      rr.res.forEach(function(c, i){ bumpKey(reward[i], c); });
+      bd.rows.push(rr);
+    }
     boards.push(bd);
   }
   render();
-  setStatus("Reward rows are in gold outline. Eight guesses \u2014 make them count.");
+  setStatus("Two reward words per board, in gold outline. Seven guesses \u2014 make them count.");
 }
 function setStatus(t){ document.getElementById("status").textContent = t; }
 function render(){
@@ -161,11 +170,11 @@ function render(){
       div.appendChild(row);
     }
     var note = document.createElement("div"); note.className = "reward-note";
-    note.textContent = "row 1 = your reward";
+    note.textContent = "rows 1\u20132 = your rescue";
     div.appendChild(note);
     wrap.appendChild(div);
   });
-  document.getElementById("guesses").textContent = over ? "" : ("Guess " + Math.min(guessNo + 1, 8) + " of 8");
+  document.getElementById("guesses").textContent = over ? "" : ("Guess " + Math.min(guessNo + 1, 7) + " of 7");
   renderKb();
 }
 function renderKb(){
@@ -214,12 +223,12 @@ function submit(){
   var solvedCount = boards.filter(function(b){ return b.solved; }).length;
   if (solvedCount === 4) {
     over = true;
-    setStatus("All four! Solved in " + guessNo + " of your 8 guesses \u2014 and not one of them blind. \uD83C\uDF89");
-  } else if (guessNo >= 8) {
+    setStatus("All four! Solved in " + guessNo + " of your 7 guesses \u2014 and not one of them blind. \uD83C\uDF89");
+  } else if (guessNo >= 7) {
     over = true;
     setStatus("Out of guesses. The words were: " + targets.map(function(t){ return t.toUpperCase(); }).join(", ") + ". The reward rows will be kinder next game.");
   } else {
-    setStatus(solvedCount + " of 4 solved. " + (8 - guessNo) + " guesses left.");
+    setStatus(solvedCount + " of 4 solved. " + (7 - guessNo) + " guesses left.");
   }
   render();
 }
