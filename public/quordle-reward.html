@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<!-- quordle-rescue v1.4 — Dec 4, 2026. Changelog: v1.4 — keyboard rebuilt to the real game's look
+<!-- quordle-rescue v1.5 — Dec 4, 2026. Changelog: v1.5 — no scrolling, no jumps: page locked to
+     one screen at every size, board boxes fixed-height, unplayed rows render as stretched
+     dark bars (like the real game) that convert in place; tile size computed in JS to fit
+     9 full rows inside the fixed board. v1.4 — keyboard rebuilt to the real game's look
      (Kip's screenshot of M-W Quordle): full-width compressed keys, slate untested quadrants,
      dark teal for dead letters, quadrant = board position. v1.3 — mobile one-screen fit: compact header,
      viewport-height-driven tiles, slimmer keyboard, no scrolling on phones.
@@ -22,9 +25,10 @@
     --tile:#26262b; --line:#343947;
   }
   *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
   body{background:var(--ink);color:var(--parchment);font-family:Georgia,'Times New Roman',serif;
     background-image:radial-gradient(ellipse at 50% -10%, #2b2f3a 0%, var(--ink) 60%);min-height:100vh}
-  .wrap{max-width:860px;margin:0 auto;padding:0 14px 60px}
+  .wrap{max-width:860px;margin:0 auto;padding:0 14px 14px;height:100dvh;display:flex;flex-direction:column;touch-action:manipulation}
   .backnav{font-size:13px;letter-spacing:3px;padding-top:20px}
   .backnav a{color:var(--dim);text-decoration:none}
   header{text-align:center;padding:26px 0 6px}
@@ -35,16 +39,18 @@
   .btn{background:transparent;border:1px solid var(--gold);color:var(--gold);font-family:inherit;
     font-size:13px;letter-spacing:2px;padding:9px 20px;border-radius:24px;cursor:pointer;min-height:42px}
   .btn:hover{background:var(--gold);color:var(--ink)}
-  #status{font-size:16px;color:var(--parchment);min-height:24px;text-align:center;font-style:italic}
+  #status{font-size:16px;color:var(--parchment);height:24px;overflow:hidden;text-align:center;font-style:italic}
   #guesses{font-size:13px;color:var(--dim);letter-spacing:2px;text-transform:uppercase}
-  .boards{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:16px}
+  .boards{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:16px;flex:1;min-height:0}
   @media (max-width:560px){.boards{gap:10px}}
-  .board{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:12px 10px;position:relative}
+  .board{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:12px 10px;position:relative;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .rows{flex:1;display:flex;flex-direction:column;min-height:0}
+  .strip{flex:1 1 0;min-height:8px;background:#101216;border-radius:6px;margin-bottom:5px}
   .board.solved{border-color:var(--green)}
   .board .tag{font-size:11px;letter-spacing:3px;color:var(--dim);text-transform:uppercase;text-align:center;margin-bottom:8px}
   .board.solved .tag{color:var(--green)}
   .row{display:flex;gap:5px;justify-content:center;margin-bottom:5px}
-  .tile{width:clamp(30px,7.5vw,44px);height:clamp(30px,7.5vw,44px);border:2px solid var(--line);
+  .tile{width:var(--tile,40px);height:var(--tile,40px);border:2px solid var(--line);
     border-radius:6px;display:flex;align-items:center;justify-content:center;
     font-size:clamp(16px,4vw,22px);font-weight:bold;text-transform:uppercase;background:var(--tile);
     font-family:Arial,Helvetica,sans-serif}
@@ -84,7 +90,7 @@
     .board{padding:6px 4px;display:flex;flex-direction:column}
     .board .tag{font-size:9px;margin-bottom:4px}
     .row{gap:3px;margin-bottom:3px}
-    .tile{width:min(7.4vw,4.5vh);height:min(7.4vw,4.5vh);font-size:15px;border-width:1px;border-radius:4px}
+    .tile{font-size:15px;border-width:1px;border-radius:4px}
     .reward-note{display:none}
     .kb{margin-top:8px}
     .krow{gap:4px;margin-bottom:4px}
@@ -93,7 +99,6 @@
     footer{display:none}
   }
   @media (max-width:600px) and (max-height:560px){
-    .tile{width:min(7.4vw,4vh);height:min(7.4vw,4vh)}
     .key{height:36px}
   }
 </style>
@@ -169,9 +174,20 @@ function newGame(seed){
     boards.push(bd);
   }
   render();
+  fitTiles();
   setStatus("The computer opened with " + openers.map(function(w){ return w.toUpperCase(); }).join(" and ") + ". Seven guesses left \u2014 rescue it.");
 }
 function setStatus(t){ document.getElementById("status").textContent = t; }
+function fitTiles(){
+  var board = document.querySelector(".board");
+  if (!board) return;
+  var bw = board.clientWidth - 20;              // board padding
+  var bh = board.clientHeight - 58;             // tag + note + padding
+  var byW = Math.floor((bw - 4 * 5) / 5);
+  var byH = Math.floor((bh - 8 * 5) / 9);
+  var size = Math.max(16, Math.min(46, byW, byH));
+  document.documentElement.style.setProperty("--tile", size + "px");
+}
 function render(){
   var wrap = document.getElementById("boards");
   wrap.innerHTML = "";
@@ -181,22 +197,28 @@ function render(){
     var tag = document.createElement("div"); tag.className = "tag";
     tag.textContent = bd.solved ? "Solved on " + bd.solveAt + " \u2713" : "Word " + (bi + 1);
     div.appendChild(tag);
+    var rowsBox = document.createElement("div"); rowsBox.className = "rows";
     for (var r = 0; r < ROWS; r++) {
-      var row = document.createElement("div"); row.className = "row";
       var data = bd.rows[r];
+      var isActive = (!data && r === bd.rows.length && !bd.solved && !over);
+      if (!data && !isActive) {
+        var strip = document.createElement("div"); strip.className = "strip";
+        rowsBox.appendChild(strip);
+        continue;
+      }
+      var row = document.createElement("div"); row.className = "row";
       for (var c = 0; c < COLS; c++) {
         var t = document.createElement("div"); t.className = "tile";
         if (data) {
           t.textContent = data.word[c];
           t.classList.add(data.res[c]);
           if (data.reward) t.classList.add("reward");
-        } else if (r === bd.rows.length && !bd.solved && !over) {
-          if (cur[c]) { t.textContent = cur[c]; t.classList.add("filled"); }
-        }
+        } else if (cur[c]) { t.textContent = cur[c]; t.classList.add("filled"); }
         row.appendChild(t);
       }
-      div.appendChild(row);
+      rowsBox.appendChild(row);
     }
+    div.appendChild(rowsBox);
     var note = document.createElement("div"); note.className = "reward-note";
     note.textContent = "rows 1\u20132 = the computer\u2019s guesses";
     div.appendChild(note);
@@ -204,6 +226,7 @@ function render(){
   });
   document.getElementById("guesses").textContent = over ? "" : ("Guess " + Math.min(guessNo + 3, 9) + " of 9");
   renderKb();
+  fitTiles();
 }
 function renderKb(){
   var kb = document.getElementById("kb"); kb.innerHTML = "";
@@ -255,7 +278,7 @@ function submit(){
   }
   var word = cur; cur = ""; guessNo++;
   boards.forEach(function(bd, bi){
-    if (bd.solved) { bd.rows.push(null); return; }
+    if (bd.solved) return;
     var res = score(word, targets[bi]);
     bd.rows.push({ word: word, res: res, reward: false });
     res.forEach(function(c, i){ bumpKey(bi, word[i], c); });
@@ -282,9 +305,11 @@ function dailySeed(){
   var d = new Date();
   return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 }
-document.getElementById("dailyBtn").addEventListener("click", function(){ newGame(dailySeed()); });
+document.getElementById("dailyBtn").addEventListener("click", function(){ newGame(dailySeed());
+window.addEventListener("resize", fitTiles); });
 document.getElementById("randomBtn").addEventListener("click", function(){ newGame(Math.floor(Math.random() * 1e9)); });
 newGame(dailySeed());
+window.addEventListener("resize", fitTiles);
 </script>
 </body>
 </html>
