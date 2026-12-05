@@ -1,14 +1,16 @@
 <!DOCTYPE html>
-<!-- quordle-reward v1.1 — Dec 4, 2026. Changelog: v1.1 — Rescue rules per Kip's correction:
-     TWO reward words pre-played on every board (was one), 7 guesses of your own (was 8).
-     v1.0 — first build: one reward row per board, 8 guesses. Built for Kip. -->
+<!-- quordle-rescue v1.2 — Dec 4, 2026. Changelog: v1.2 — researched the real Merriam-Webster
+     Quordle Rescue (Daily Rescue #389: openers COMIC + FORTY): the SAME two computer-chosen
+     words open all four boards, neither is ever an answer, they count as guesses 1-2 of 9,
+     you play 3-9. Split keyboard (one quadrant per board) like the real game.
+     v1.1 — two reward words per board but different per board (wrong). v1.0 — one row. Built for Kip. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<title>Quordle Reward — Four Words, No Blind Guesses</title>
+<title>Quordle Rescue — Finish the Computer's Game</title>
 <style>
   :root{
     --ink:#14161c; --ink2:#1c1f27; --parchment:#e6dfcd; --dim:#a39a83;
@@ -53,7 +55,11 @@
   .key{flex:0 1 42px;height:52px;border:none;border-radius:6px;background:#4a4f5a;color:#fff;
     font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;cursor:pointer;text-transform:uppercase}
   .key.wide{flex:0 1 66px;font-size:12px}
-  .key.g{background:var(--green)} .key.y{background:var(--yellow)} .key.x{background:#26262b;color:#8b8fa3}
+  .key.quad{position:relative;overflow:hidden;padding:0}
+  .qgrid{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+  .qcell{background:#4a4f5a}
+  .qcell.g{background:var(--green)} .qcell.y{background:var(--yellow)} .qcell.x{background:#26262b}
+  .qlab{position:relative;z-index:1;text-shadow:0 1px 3px rgba(0,0,0,.8)}
   footer{text-align:center;margin-top:36px;color:var(--dim);font-size:13px;font-style:italic}
   .shake{animation:shake .3s}
   @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
@@ -63,9 +69,9 @@
 <div class="wrap">
   <div class="backnav"><a href="index.html">&larr; IBID</a></div>
   <header>
-    <div class="kicker">A reward game</div>
-    <h1>QUORDLE REWARD</h1>
-    <p class="sub">Four words at once &mdash; but every board opens with <b style="color:var(--gold)">two reward words</b> already played for you (gold outline) — the Rescue way. No blind guesses: work from what the rewards tell you. Seven guesses of your own.</p>
+    <div class="kicker">Rescue mode</div>
+    <h1>QUORDLE RESCUE</h1>
+    <p class="sub">Four words at once &mdash; but the computer has already played <b style="color:var(--gold)">the same two words</b> on all four boards (gold outline) — usually badly. Those were guesses 1 and 2 of 9. Read the forty tiles it left you, then rescue the game with your seven.</p>
   </header>
   <div class="bar">
     <button class="btn" id="dailyBtn">TODAY'S GAME</button>
@@ -75,7 +81,7 @@
   <div id="status"></div>
   <div class="boards" id="boards"></div>
   <div class="kb" id="kb"></div>
-  <footer>two reward words first, then it's all deduction &middot; built Dec 4, 2026</footer>
+  <footer>the computer made a mess — you fix it &middot; built Dec 4, 2026</footer>
 </div>
 <script>
 "use strict";
@@ -88,7 +94,8 @@ RAW.forEach(function(w){ if (!seen[w] && !STOP[w] && w.length === 5) { seen[w] =
 var DICT = seen;
 var ROWS = 9, COLS = 5;
 var targets = [], boards = [], cur = "", guessNo = 0, over = false;
-var keyState = {};
+var openers = [];
+var keyState = [{}, {}, {}, {}];
 
 function mulberry(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function score(guess, target){
@@ -102,46 +109,34 @@ function score(guess, target){
   }
   return res;
 }
-function pickReward(target, rnd){
-  var best = null, bestScore = -1, tries = 0;
-  while (tries < 400) {
-    var w = ANSWERS[Math.floor(rnd() * ANSWERS.length)];
-    tries++;
-    if (w === target) continue;
-    var s = score(w, target), pts = 0;
-    s.forEach(function(c){ if (c === "g") pts += 2; if (c === "y") pts += 1; });
-    if (pts > bestScore) { bestScore = pts; best = w; if (pts >= 5) break; }
-  }
-  return best;
-}
-function bumpKey(letter, state){
+function bumpKey(bi, letter, state){
   var rank = { x: 1, y: 2, g: 3 };
-  if (!keyState[letter] || rank[state] > rank[keyState[letter]]) keyState[letter] = state;
+  if (!keyState[bi][letter] || rank[state] > rank[keyState[bi][letter]]) keyState[bi][letter] = state;
 }
 function newGame(seed){
   var rnd = mulberry(seed);
-  targets = []; boards = []; cur = ""; guessNo = 0; over = false; keyState = {};
+  targets = []; boards = []; cur = ""; guessNo = 0; over = false; keyState = [{}, {}, {}, {}];
   var pool = ANSWERS.slice();
   for (var b = 0; b < 4; b++) {
     var idx = Math.floor(rnd() * pool.length);
     targets.push(pool.splice(idx, 1)[0]);
   }
+  openers = [];
+  while (openers.length < 2) {
+    var ow = ANSWERS[Math.floor(rnd() * ANSWERS.length)];
+    if (targets.indexOf(ow) === -1 && openers.indexOf(ow) === -1) openers.push(ow);
+  }
   for (b = 0; b < 4; b++) {
-    var bd = { rows: [], solved: false };
-    var usedRewards = {};
-    for (var ri = 0; ri < 2; ri++) {
-      var reward = pickReward(targets[b], rnd);
-      var guard = 0;
-      while (usedRewards[reward] && guard < 50) { reward = pickReward(targets[b], rnd); guard++; }
-      usedRewards[reward] = 1;
-      var rr = { word: reward, res: score(reward, targets[b]), reward: true };
-      rr.res.forEach(function(c, i){ bumpKey(reward[i], c); });
+    var bd = { rows: [], solved: false, solveAt: 0 };
+    openers.forEach(function(ow){
+      var rr = { word: ow, res: score(ow, targets[b]), reward: true };
+      rr.res.forEach(function(c, i){ bumpKey(b, ow[i], c); });
       bd.rows.push(rr);
-    }
+    });
     boards.push(bd);
   }
   render();
-  setStatus("Two reward words per board, in gold outline. Seven guesses \u2014 make them count.");
+  setStatus("The computer opened with " + openers.map(function(w){ return w.toUpperCase(); }).join(" and ") + ". Seven guesses left \u2014 rescue it.");
 }
 function setStatus(t){ document.getElementById("status").textContent = t; }
 function render(){
@@ -151,7 +146,7 @@ function render(){
     var div = document.createElement("div");
     div.className = "board" + (bd.solved ? " solved" : "");
     var tag = document.createElement("div"); tag.className = "tag";
-    tag.textContent = bd.solved ? "Solved \u2713" : "Word " + (bi + 1);
+    tag.textContent = bd.solved ? "Solved on " + bd.solveAt + " \u2713" : "Word " + (bi + 1);
     div.appendChild(tag);
     for (var r = 0; r < ROWS; r++) {
       var row = document.createElement("div"); row.className = "row";
@@ -170,11 +165,11 @@ function render(){
       div.appendChild(row);
     }
     var note = document.createElement("div"); note.className = "reward-note";
-    note.textContent = "rows 1\u20132 = your rescue";
+    note.textContent = "rows 1\u20132 = the computer\u2019s guesses";
     div.appendChild(note);
     wrap.appendChild(div);
   });
-  document.getElementById("guesses").textContent = over ? "" : ("Guess " + Math.min(guessNo + 1, 7) + " of 7");
+  document.getElementById("guesses").textContent = over ? "" : ("Guess " + Math.min(guessNo + 3, 9) + " of 9");
   renderKb();
 }
 function renderKb(){
@@ -184,13 +179,26 @@ function renderKb(){
     var row = document.createElement("div"); row.className = "krow";
     if (ri === 2) row.appendChild(mkKey("Enter", "ENTER", true));
     letters.split("").forEach(function(ch){
-      var k = mkKey(ch, ch.toUpperCase(), false);
-      if (keyState[ch]) k.classList.add(keyState[ch]);
-      row.appendChild(k);
+      row.appendChild(mkQuadKey(ch));
     });
     if (ri === 2) row.appendChild(mkKey("Back", "\u232B", true));
     kb.appendChild(row);
   });
+}
+function mkQuadKey(ch){
+  var b = document.createElement("button");
+  b.className = "key quad";
+  var grid = document.createElement("span"); grid.className = "qgrid";
+  for (var q = 0; q < 4; q++) {
+    var cell = document.createElement("span");
+    cell.className = "qcell" + (keyState[q][ch] ? " " + keyState[q][ch] : "");
+    grid.appendChild(cell);
+  }
+  b.appendChild(grid);
+  var lab = document.createElement("span"); lab.className = "qlab"; lab.textContent = ch.toUpperCase();
+  b.appendChild(lab);
+  b.addEventListener("click", function(){ press(ch); });
+  return b;
 }
 function mkKey(val, label, wide){
   var b = document.createElement("button");
@@ -217,13 +225,13 @@ function submit(){
     if (bd.solved) { bd.rows.push(null); return; }
     var res = score(word, targets[bi]);
     bd.rows.push({ word: word, res: res, reward: false });
-    res.forEach(function(c, i){ bumpKey(word[i], c); });
-    if (word === targets[bi]) bd.solved = true;
+    res.forEach(function(c, i){ bumpKey(bi, word[i], c); });
+    if (word === targets[bi]) { bd.solved = true; bd.solveAt = guessNo + 2; }
   });
   var solvedCount = boards.filter(function(b){ return b.solved; }).length;
   if (solvedCount === 4) {
     over = true;
-    setStatus("All four! Solved in " + guessNo + " of your 7 guesses \u2014 and not one of them blind. \uD83C\uDF89");
+    setStatus("All four rescued! Finished on guess " + (guessNo + 2) + " of 9 \u2014 the computer couldn\u2019t have done it without you. \uD83C\uDF89");
   } else if (guessNo >= 7) {
     over = true;
     setStatus("Out of guesses. The words were: " + targets.map(function(t){ return t.toUpperCase(); }).join(", ") + ". The reward rows will be kinder next game.");
