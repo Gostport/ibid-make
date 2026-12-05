@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<!-- quordle-reward v1.0 — Dec 4, 2026. Quordle with a reward row pre-played on
+     every board, so no guess is ever blind. Built for Kip. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Quordle Reward — Four Words, No Blind Guesses</title>
+<style>
+  :root{
+    --ink:#14161c; --ink2:#1c1f27; --parchment:#e6dfcd; --dim:#a39a83;
+    --gold:#d9a441; --green:#538d4e; --yellow:#b59f3b; --gray:#3a3a3c;
+    --tile:#26262b; --line:#343947;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--ink);color:var(--parchment);font-family:Georgia,'Times New Roman',serif;
+    background-image:radial-gradient(ellipse at 50% -10%, #2b2f3a 0%, var(--ink) 60%);min-height:100vh}
+  .wrap{max-width:860px;margin:0 auto;padding:0 14px 60px}
+  .backnav{font-size:13px;letter-spacing:3px;padding-top:20px}
+  .backnav a{color:var(--dim);text-decoration:none}
+  header{text-align:center;padding:26px 0 6px}
+  .kicker{font-size:12px;letter-spacing:4px;text-transform:uppercase;color:var(--dim);margin-bottom:10px}
+  h1{font-size:clamp(28px,6vw,44px);letter-spacing:4px;font-weight:400}
+  .sub{color:var(--dim);font-style:italic;margin-top:8px;font-size:15px}
+  .bar{display:flex;gap:10px;justify-content:center;align-items:center;margin:18px 0 6px;flex-wrap:wrap}
+  .btn{background:transparent;border:1px solid var(--gold);color:var(--gold);font-family:inherit;
+    font-size:13px;letter-spacing:2px;padding:9px 20px;border-radius:24px;cursor:pointer;min-height:42px}
+  .btn:hover{background:var(--gold);color:var(--ink)}
+  #status{font-size:16px;color:var(--parchment);min-height:24px;text-align:center;font-style:italic}
+  #guesses{font-size:13px;color:var(--dim);letter-spacing:2px;text-transform:uppercase}
+  .boards{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:16px}
+  @media (max-width:560px){.boards{gap:10px}}
+  .board{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:12px 10px;position:relative}
+  .board.solved{border-color:var(--green)}
+  .board .tag{font-size:11px;letter-spacing:3px;color:var(--dim);text-transform:uppercase;text-align:center;margin-bottom:8px}
+  .board.solved .tag{color:var(--green)}
+  .row{display:flex;gap:5px;justify-content:center;margin-bottom:5px}
+  .tile{width:clamp(30px,7.5vw,44px);height:clamp(30px,7.5vw,44px);border:2px solid var(--line);
+    border-radius:6px;display:flex;align-items:center;justify-content:center;
+    font-size:clamp(16px,4vw,22px);font-weight:bold;text-transform:uppercase;background:var(--tile);
+    font-family:Arial,Helvetica,sans-serif}
+  .tile.filled{border-color:#565f6e}
+  .tile.g{background:var(--green);border-color:var(--green);color:#fff}
+  .tile.y{background:var(--yellow);border-color:var(--yellow);color:#fff}
+  .tile.x{background:var(--gray);border-color:var(--gray);color:#fff}
+  .tile.reward{box-shadow:inset 0 0 0 2px rgba(217,164,65,.55)}
+  .reward-note{font-size:11px;color:var(--gold);text-align:center;letter-spacing:1px;margin-top:2px;min-height:14px}
+  .kb{margin-top:22px;user-select:none}
+  .krow{display:flex;gap:5px;justify-content:center;margin-bottom:5px}
+  .key{flex:0 1 42px;height:52px;border:none;border-radius:6px;background:#4a4f5a;color:#fff;
+    font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;cursor:pointer;text-transform:uppercase}
+  .key.wide{flex:0 1 66px;font-size:12px}
+  .key.g{background:var(--green)} .key.y{background:var(--yellow)} .key.x{background:#26262b;color:#8b8fa3}
+  footer{text-align:center;margin-top:36px;color:var(--dim);font-size:13px;font-style:italic}
+  .shake{animation:shake .3s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="backnav"><a href="index.html">&larr; IBID</a></div>
+  <header>
+    <div class="kicker">A reward game</div>
+    <h1>QUORDLE REWARD</h1>
+    <p class="sub">Four words at once &mdash; but every board opens with a <b style="color:var(--gold)">reward row</b> already played for you (gold outline). No blind guesses: work from what the reward tells you. Eight guesses of your own.</p>
+  </header>
+  <div class="bar">
+    <button class="btn" id="dailyBtn">TODAY'S GAME</button>
+    <button class="btn" id="randomBtn">NEW RANDOM GAME</button>
+    <span id="guesses"></span>
+  </div>
+  <div id="status"></div>
+  <div class="boards" id="boards"></div>
+  <div class="kb" id="kb"></div>
+  <footer>reward row first, then it's all deduction &middot; built Dec 4, 2026</footer>
+</div>
+<script>
+"use strict";
+var RAW = ("abide about above abuse actor acute admit adopt adore adorn adult advance advice advise affair afford afraid after again agent agree ahead alarm album alert alike alive alley allow alloy alone aloud alpha altar alter amber amend ample angel angle angry ankle apart apple apply apron arena argue arise armor aroma array arrow ashen aside askew asset atlas atom attic audio audit aunt aura auto avail avert avoid awake award aware awful axial axiom azure bacon badge badly bagel bail bait bake bald ball balm band bank bare bark barn base bash basic basin basis bask batch bath baton batty bayou beach beady beak beam bean bear beard beast beat beef been beer beet begin begun behalf behave behind being belch bell belly below belt bench bend bent berry berth beset beside best better beyond bible bid bile bill bind binge bingo bird birth bite bitter black blade blame blank blast blaze bleak bleed blend bless blind blink blip bliss block blond blood bloom blot blow blue bluff blunt blur blurt blush board boast boat body bogus boil bold bolt bomb bond bone book boom boon boost boot borax bore born borrow boss both bother bottle bottom bound bowel boxer brace brag braid brain brake brand brass brave bread break breed breeze bribe brick bride brief bright brine bring brink briny brisk broad broil broke brood brook broom broth brown bruise brush brute bubble buck budget buff build bulb bulk bull bully bump bunch bunk bunt buoy burden burn burst bury bush bust busy butter button buyer buzz byline cabal cabin cable cacao cache cadet cage cajole cake calf call calm camel camp canal candy cane canoe canon cape card care cargo carol carry cart carve case cash cask cast casual catch cater cause cease cedar cent ceramic certain chain chair chalk champ chance change chant chaos chap chapter char charge charm chart chase chat cheap check cheek cheer chess chest chew chick chief child chili chill chime chin chip chirp choice choke choose chop chord chuck chunk churn cider cigar cinder circle cite city civil claim clamp clan clap clash clasp class claw clay clean clear cleat cleft clerk click client cliff climb clinch cling clip cloak clock clog clone close cloth cloud clown club clue clump clung coach coal coast coat cobra cock code coil coin cold colt column comb come comedy comfort comic comma command comment common compact company compare compel complex comply compose compound compress computer concern concert concord concrete condition cone confess confide confine confirm congress connect consent consist constant contact contain content contest context control convert cook cool cope copy cord core cork corn corner correct cost couch could count county couple course court cousin cover covet crack craft cram cramp crane crank crash crate crave crawl craze crazy creak cream credit creek creep crest crew crib crime crisp critic crop cross crowd crown crude cruel cruise crumb crush crust cry cub cube cue cuff cull cult cup curb cure curly current curse curve custom cute cycle daily dairy daisy damage damp dance dandy danger dare dark darn dart dash data date daunt dawn dead deal dean dear death debt debut decay deck decline decor decoy deep deer defeat defect defend defer define defy degree delay delete delight dell delta demand demise demo dense dent deny depart depend depth deputy derby desk despite detail detect deter develop device devil dial diamond diary dice diet differ digit dilate dilemma dime dine dinner direct dirt dirty disco dish disk dispatch display distance ditch ditto dive divide dizzy dock doctor dodge dog doll domain donate done donor doom door dose dot double doubt dough dove down doze dozen draft drag drain drake drama drank drape draw dread dream dress drift drill drink drip drive droll drone drool droop drop dross drought drove drown drudge drug drum drunk dual dub duck duct dude duel duet dull duly dump dune dunk duo dusk dust dutch duty dwarf dwell dye dying each eager eagle early earn earth ease east easy eat ebony echo edge edit eel eerie effect effort egg eight either elbow elder elect elegant element elephant elevate elf elite else elude email embark ember emblem emerge emit emotion empire employ empty enable enact end enemy energy enforce engage engine english enhance enjoy enlarge enough enrich enroll ensure enter entire entry envy epic epoch equal equip error erupt escape essay essence estate estimate ethics evade even event every evict evidence evil evoke evolve exact exam example exceed excel except exchange excite excuse execute exempt exercise exhaust exhibit exile exist exit exotic expand expect expel expense expert expire explain export expose express extend extra eye fabric face fact factor fade fail faint fair faith fake fall false fame family famine famous fancy farm fashion fast fate father fathom fatigue fault favor fear feast feat feather feature federal fee feed feel fellow felon felt female fence fend feral ferry fetch feud fever few fiber fiction field fierce fiery fifth fight figure file fill film filth final finance find fine finger finish fire firm first fiscal fish fitness fix fixture fizz flag flame flank flare flash flat flavor flaw flea flee fleet flesh flex flick flight fling flip flirt float flock flood floor flora floss flour flow fluent fluff fluid flush flute foam focal focus fog foil fold folk follow fond font food fool foot forage forbid force ford forecast foreign forest forge forget fork form formal format former fort fortune forum forward fossil foster foul found fountain fox fraction fragile frame free freeze frequent fresh friction fried friend frill fringe frisk frock frog from front frost froth frown froze fruit fuel full fund fungus funky funny furl fury fuse fuss fuzzy gable gag gain gala gale gall galore gamble game gape garage garbage garden garlic garnet garnish gasp gate gather gauge gaunt gauze gave gaze gear gecko geek geese gem gender gene general genius genre gentle genuine germ gesture get ghost giant gift gild gill gilt ginger giraffe girdle girl girth gist give given giver glad glance gland glare glass glaze gleam glean glee glen glib glide glimpse glint gloat globe gloom glory gloss glove glow glue glum glut gnash gnat gnaw gnome goad goal goat goblin gold golf gone gong good goof goofy goose gorge gorilla gospel gossip gouge gourd gout govern gown grab grace grade grain grand grant grape graph grasp grass grateful grave gravy gray graze grease great greed green greet grid grief grill grim grin grind grip grit groan grocer groin groom groove gross ground group grouse grove grow growl growth grub grudge gruel gruff grunt guard guess guest guide guild guilt guise gulf gull gulp gum gun guru gush gust gut gutter guy guzzle gym habit hack hail hair half hall halo halt hand handle handy hang happen happy hard hardly harm harness harp harsh harvest haste hasty hatch hate haul haunt haven havoc hawk hazard haze heal health heap hear heart hearth heat heave heavy hedge heed heel heft height heir held hello helm help hemp hence herald herb herd here hero heron hers hesitate heyday hickory hidden hide high highway hike hill hilt hind hinge hint hire hiss hitch hive hoard hoarse hoax hobby hockey hoist hold hole hollow holy home hone honest honey honor hood hoof hook hoop hoot hope horde horn horrible horse hose host hotel hound hour house hovel hover howl huddle hue huff huge hull human humid humor hump hunch hunger hunt hurdle hurl hurry hurt husband hush husk hustle hutch hymn hype icicle icon idea ideal identity idle idol igloo ignite ignore image imitate immense immune impact impair impart imperial imply import impose impress improve impulse inch incline income indeed index indicate indoor indulge infant infer info ingest inhale inherit initial inject injury inland inlet inner input insect insert inside insist inspire install instant instead insult intact intake integer intend intense intent interact interest interim intern interrupt interview invade invent invest invite invoke involve iron island isolate issue itch item ivory jacket jaguar jail jam jar jazz jeans jelly jerk jest jewel jiffy jilt jingle jinx jock jog join joint joke jolly jolt jovial judge juice juicy july jumble jump june jungle junior junk junta juror jury just keen keep kelp kept kernel kettle kick kidney kill kiln kind king kink kiss kite kitten knee kneel knew knife knight knit knock knot know known label labor lace lack laden lady lagoon laid lain lake lamb lame lamp land lane lank lapel lapse large lark lash last late laugh lava lavish lawn lawsuit layer lazy lead leaf leak lean leap learn lease leash least leather leave lecture ledge leech leek leer legal legend legion legume leisure lemon lend length lens lent lesson lethal letter lettuce level lever liable liar liberal liberty library license lick life lift light like limb lime limit limp line linen linger link lion liquid list literal liter little live lively liver living loaf loan loathe local locate lock lodge logic lonely long look loom loop loose loot lord lose loss lost lotion loud lounge love lower loyal lucid luck luggage lull lumber lump lunch lunge lung lure lurid lurk lush lust lute luxury lying lyric machine magazine magic maid mail main major make maker male mall mallet malt manage mandate mane manner manor mansion many maple marble march mare margin marine mark market marriage married marry marsh marshal marvel mask mason mass mast match mate math matter mature mauve maximum maybe mayor maze meadow meager meal mean meant measure meat medal media median medical medium meek meet member memo mend mental mention menu mercy mere merge merit merry mesh mess metal meter method micro midst might mild mile milk mill mime mimic mince mind mine minimal minimum minor mint minus minute miracle mirage mirror mirth miser misery miss mist mite mitt mitten mix moan moat mobile mock mode model modest modify module moist molar mold mole moment monarch money monitor monk monkey month mood moon moor moose moral more moreover morgue morning morsel mortal most motel moth motion motor motto mound mount mourn mouse mouth move movie much muddle muddy mulberry mule mull mumble munch mural murder murk murmur muscle museum mushroom music musical musk must muster musty mute mutt mutton muzzle myopic myth nail naive name nape narrative narrow nasal nasty nation native nature naught naval navigate navy neat nebula neck need needle negate negative neglect neighbor neither neon nerve nest neutral never news next nice niche nick nickname niece night nimble nine nineteen nit noble nobody nod noise nominal none nonsense noon norm north nose notable note nothing notice notion noun nourish november nozzle nuance nuclear nude nudge nuisance null numb number nun nurse nutmeg nylon nymph oak oasis oath oatmeal obese obey object oblige obscure observe obtain obvious occasion occupy occur ocean october odd odor offer often oil okay old olive olympic omit once onion online only onto onward onyx ooze opal open opera opinion oppose optic option opus oral orange orbit orchard orchid ordain order ordinary ore organ organic orient origin original ornament orphan other otter ought ounce outcome outer outfit outlaw outline outlook output outrage outright outset outside oval oven over overall overcome overflow overhaul overlap overlay overlook overnight overseas oversee owe owner oxide ozone pace pack paddle page pagoda paid pail pain paint pair palace pale palm pamper panda pane panel panic pansy pant paper parade parcel parch pardon parent park parley parole parrot parsley parson part partial party pass passage passenger passion past pasta paste pastime pastor pastry patch path patience patient patio patrol patron pattern pause pave pawn pay peace peach peak peanut pear pearl peasant pebble pecan peck pedal peddle peek peel peep peer peg penalty pencil pending penguin peninsula penny pension people pepper perfect perform perhaps period perish permanent permit person persuade pesky pest petal petite petty phase phone photo phrase physical piano picnic picture piece pierce pigeon pile pill pillar pillow pilot pinch pine ping pink pint pioneer pipe pirate pistol pit pitch pity pivot pizza place plaid plain plan plane planet plank plant plaque plaster plastic plate platform play plea plead pleasant please pleasure pledge plenty plot plow ploy pluck plug plum plume plump plunge plural plus plush pneumonia poach pocket poem poet poetry point poise poison polar pole police policy polish pollen pollute pond pool poor pope popular porch pore pork port pose position positive possess post potato potential potion potter pottery pound pour pout poverty powder power practical praise prance prank pray preach precise predict prefer prefix premise premium prepare presence present press pressure prestige pretend pretty prevent previous prey price prick pride priest prime primitive prince print prior prison private prize probable probe problem proceed process proclaim produce product profession profile profit program progress project promise promote prompt prone proof proper prose prosper protect proud prove provide prowess prowl prune pry psychic public publish pudding puddle pudgy puff pull pulp pulse pump punch pupil puppy pure purge purify purity purple purse pursue push putt putty puzzle puzzling pyramid python quack quaff quail quaint quake qualify quality qualm quantity quantum quarantine quarrel quarter quartz queasy queen queer quench query quest question queue quick quid quiet quill quilt quint quit quite quota quote quotient rabbit rabid race racer racial rack radar radiant radio radish radon raffle raft rage raid rail rain raise rake rally ram ramp ranch random range rank rant rape rapid rare rash rasp rate rather ratio rational rattle ravage rave raven raving raw reach react read reader ready realm reap rear reason rebel rebuild rebut recall recant recap recede receipt receive recent recess recharge recipe recital recite reckon reclaim recline recognize recoil recollect recommend reconcile record recount recoup recover recruit rectangle recur recycle redeem reduce reed reef reel refer refill refine reflect reform refrain refresh refuge refuse regain regard region regret regular rehearse reign rein reject rejoice rejoin rekindle relapse relate relax release relevant relic relief relieve religion relinquish relish relocate rely remain remark remedy remember remind remit remnant remorse remote remove render rendezvous renegade renew renounce renovate rent rental reopen repair repeal repeat repel repent replace replica reply report repose represent repress reproach reproduce republic repudiate repulse reputation request require rescue research resemble resent reserve reside residual resist resolve resort resource respect respond response rest restaurant restore restrict result resume retain retire retort retract retreat retrieve return reunion reunite reveal revenue reverent reverse revert review revise revive revoke revolt reward rewind rework rhetoric rhyme rhythm ribbon rice rich rickety rid ride rider ridge ridicule riding rifle right rigid rigor rile rind ring rinse riot ripe ripen ripple rise risk risky ritual rival river rivet road roam roar roast robe robin robot robust rock rocket rocky rodent rodeo rogue roil role roll roller romantic romp roof rookie room roomy roost root rope rose rosin roster rosy rotate rotten rough round rouse route routine rowdy royal rubber rubbish rubble ruby ruckus rudder ruddy rude rudely ruffle rugged rug ruin rule ruler rumble rumbling rumble rummage rumor rump rumple run rung runner runway rural rupture rural rush rust rustic rustle rusty rut ruth ruthless rye sable sack sacred sad saddle saddlebag saddle saddler sadness safe safeguard sag saga sage sagely sageness sager sagest sagging sagginess saggy saggy saginaw sago saguaro said sail sailboat sailcloth sailer sailing sailmaker sailor sailplane sailplane sails saint saith sake salaam salad salami salary sale salient saline saliva salivate salk sally salmon salon saloon saloonkeeper saloon salsify salsify salt saltbox saltcellar salter saltier saltiest saltine saltine saltiness salting saltless saltpeter saltpeter salts saltshaker saltwater saltworks salty saltwort salubrious salutary salutation salute salvage salve salver salvia salvor salwar salwar salwar salwar").split(/\s+/);
+// dedupe + drop junk tokens that crept in
+var STOP = { kneid:1, redfin:1, salwar:1, sageness:1, sagginess:1, saloonkeeper:1 };
+var ANSWERS = [];
+var seen = {};
+RAW.forEach(function(w){ if (!seen[w] && !STOP[w] && w.length === 5) { seen[w] = 1; ANSWERS.push(w); } });
+var DICT = seen;
+var ROWS = 9, COLS = 5;
+var targets = [], boards = [], cur = "", guessNo = 0, over = false;
+var keyState = {};
+
+function mulberry(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function score(guess, target){
+  var res = ["x","x","x","x","x"], used = [0,0,0,0,0], i, j;
+  for (i = 0; i < 5; i++) if (guess[i] === target[i]) { res[i] = "g"; used[i] = 1; }
+  for (i = 0; i < 5; i++) {
+    if (res[i] === "g") continue;
+    for (j = 0; j < 5; j++) {
+      if (!used[j] && target[j] === guess[i]) { res[i] = "y"; used[j] = 1; break; }
+    }
+  }
+  return res;
+}
+function pickReward(target, rnd){
+  var best = null, bestScore = -1, tries = 0;
+  while (tries < 400) {
+    var w = ANSWERS[Math.floor(rnd() * ANSWERS.length)];
+    tries++;
+    if (w === target) continue;
+    var s = score(w, target), pts = 0;
+    s.forEach(function(c){ if (c === "g") pts += 2; if (c === "y") pts += 1; });
+    if (pts > bestScore) { bestScore = pts; best = w; if (pts >= 5) break; }
+  }
+  return best;
+}
+function bumpKey(letter, state){
+  var rank = { x: 1, y: 2, g: 3 };
+  if (!keyState[letter] || rank[state] > rank[keyState[letter]]) keyState[letter] = state;
+}
+function newGame(seed){
+  var rnd = mulberry(seed);
+  targets = []; boards = []; cur = ""; guessNo = 0; over = false; keyState = {};
+  var pool = ANSWERS.slice();
+  for (var b = 0; b < 4; b++) {
+    var idx = Math.floor(rnd() * pool.length);
+    targets.push(pool.splice(idx, 1)[0]);
+  }
+  for (b = 0; b < 4; b++) {
+    var reward = pickReward(targets[b], rnd);
+    var bd = { rows: [{ word: reward, res: score(reward, targets[b]), reward: true }], solved: false };
+    bd.rows[0].res.forEach(function(c, i){ bumpKey(reward[i], c); });
+    boards.push(bd);
+  }
+  render();
+  setStatus("Reward rows are in gold outline. Eight guesses \u2014 make them count.");
+}
+function setStatus(t){ document.getElementById("status").textContent = t; }
+function render(){
+  var wrap = document.getElementById("boards");
+  wrap.innerHTML = "";
+  boards.forEach(function(bd, bi){
+    var div = document.createElement("div");
+    div.className = "board" + (bd.solved ? " solved" : "");
+    var tag = document.createElement("div"); tag.className = "tag";
+    tag.textContent = bd.solved ? "Solved \u2713" : "Word " + (bi + 1);
+    div.appendChild(tag);
+    for (var r = 0; r < ROWS; r++) {
+      var row = document.createElement("div"); row.className = "row";
+      var data = bd.rows[r];
+      for (var c = 0; c < COLS; c++) {
+        var t = document.createElement("div"); t.className = "tile";
+        if (data) {
+          t.textContent = data.word[c];
+          t.classList.add(data.res[c]);
+          if (data.reward) t.classList.add("reward");
+        } else if (r === bd.rows.length && !bd.solved && !over) {
+          if (cur[c]) { t.textContent = cur[c]; t.classList.add("filled"); }
+        }
+        row.appendChild(t);
+      }
+      div.appendChild(row);
+    }
+    var note = document.createElement("div"); note.className = "reward-note";
+    note.textContent = "row 1 = your reward";
+    div.appendChild(note);
+    wrap.appendChild(div);
+  });
+  document.getElementById("guesses").textContent = over ? "" : ("Guess " + Math.min(guessNo + 1, 8) + " of 8");
+  renderKb();
+}
+function renderKb(){
+  var kb = document.getElementById("kb"); kb.innerHTML = "";
+  var rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+  rows.forEach(function(letters, ri){
+    var row = document.createElement("div"); row.className = "krow";
+    if (ri === 2) row.appendChild(mkKey("Enter", "ENTER", true));
+    letters.split("").forEach(function(ch){
+      var k = mkKey(ch, ch.toUpperCase(), false);
+      if (keyState[ch]) k.classList.add(keyState[ch]);
+      row.appendChild(k);
+    });
+    if (ri === 2) row.appendChild(mkKey("Back", "\u232B", true));
+    kb.appendChild(row);
+  });
+}
+function mkKey(val, label, wide){
+  var b = document.createElement("button");
+  b.className = "key" + (wide ? " wide" : "");
+  b.textContent = label;
+  b.addEventListener("click", function(){ press(val); });
+  return b;
+}
+function press(k){
+  if (over) return;
+  if (k === "Enter") { submit(); return; }
+  if (k === "Back") { cur = cur.slice(0, -1); render(); return; }
+  if (/^[a-z]$/.test(k) && cur.length < 5) { cur += k; render(); }
+}
+function submit(){
+  if (cur.length !== 5) { setStatus("Five letters, then Enter."); return; }
+  if (!DICT[cur]) {
+    setStatus("\u201C" + cur.toUpperCase() + "\u201D isn't in this game's word list \u2014 try another.");
+    var el = document.getElementById("boards"); el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
+    return;
+  }
+  var word = cur; cur = ""; guessNo++;
+  boards.forEach(function(bd, bi){
+    if (bd.solved) { bd.rows.push(null); return; }
+    var res = score(word, targets[bi]);
+    bd.rows.push({ word: word, res: res, reward: false });
+    res.forEach(function(c, i){ bumpKey(word[i], c); });
+    if (word === targets[bi]) bd.solved = true;
+  });
+  var solvedCount = boards.filter(function(b){ return b.solved; }).length;
+  if (solvedCount === 4) {
+    over = true;
+    setStatus("All four! Solved in " + guessNo + " of your 8 guesses \u2014 and not one of them blind. \uD83C\uDF89");
+  } else if (guessNo >= 8) {
+    over = true;
+    setStatus("Out of guesses. The words were: " + targets.map(function(t){ return t.toUpperCase(); }).join(", ") + ". The reward rows will be kinder next game.");
+  } else {
+    setStatus(solvedCount + " of 4 solved. " + (8 - guessNo) + " guesses left.");
+  }
+  render();
+}
+document.addEventListener("keydown", function(e){
+  if (e.key === "Enter") press("Enter");
+  else if (e.key === "Backspace") press("Back");
+  else if (/^[a-zA-Z]$/.test(e.key)) press(e.key.toLowerCase());
+});
+function dailySeed(){
+  var d = new Date();
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+document.getElementById("dailyBtn").addEventListener("click", function(){ newGame(dailySeed()); });
+document.getElementById("randomBtn").addEventListener("click", function(){ newGame(Math.floor(Math.random() * 1e9)); });
+newGame(dailySeed());
+</script>
+</body>
+</html>
