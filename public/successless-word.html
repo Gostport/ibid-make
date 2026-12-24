@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUCCESSLESS — The Empty Podium</title>
+<style>
+:root{--ink:#0b1220;--ink2:#131c30;--parch:#e8dfc8;--dim:#a99f83;--gold:#d9a441;--line:#2a3550}
+*{box-sizing:border-box;margin:0}body{background:radial-gradient(ellipse at 50% -10%,#1e2c4a,var(--ink) 62%);color:var(--parch);font-family:Georgia,serif;line-height:1.65;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:0 22px 80px}
+header{text-align:center;padding:60px 0 8px}.kicker{font-size:12px;letter-spacing:4px;text-transform:uppercase;color:var(--dim)}
+h1{font-size:clamp(36px,9vw,76px);letter-spacing:3px;font-weight:400;text-shadow:0 0 40px rgba(217,164,65,.45)}
+.phon{font-style:italic;color:var(--dim);font-size:19px}
+.say{margin-top:14px;background:transparent;border:1px solid var(--gold);color:var(--gold);font-family:inherit;letter-spacing:2px;padding:10px 26px;border-radius:30px;cursor:pointer}
+.say:hover{background:var(--gold);color:var(--ink)}
+img.hero{width:100%;border-radius:10px;margin-top:30px;border:1px solid var(--line)}
+.card{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:28px;margin-top:30px}
+h2{font-size:15px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);font-weight:400;margin-bottom:14px}
+.def{font-size:21px;font-style:italic}.plain{margin-top:14px;color:#cfc2a2}
+.anatomy{display:flex;gap:12px;flex-wrap:wrap}.part{flex:1;min-width:190px;border:1px solid var(--line);border-radius:8px;padding:14px 16px;cursor:pointer;background:#0f1626}
+.part .frag{font-size:25px;color:var(--gold)}.part .gloss{display:none;font-size:14px;color:var(--dim);margin-top:6px}
+.part.on{border-color:var(--gold)}.part.on .gloss{display:block}
+.quiz button{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 16px;background:#0f1626;color:var(--parch);border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:16px;cursor:pointer}
+.quiz button.right{border-color:#4caf7d;background:#123324}.quiz button.wrong{border-color:#b0413e;background:#33151a}
+#verdict{margin-top:10px;font-style:italic;color:var(--gold);min-height:26px}
+pre{white-space:pre-wrap;background:#0f1626;border:1px solid var(--line);border-radius:8px;padding:16px;font-size:14px;color:#cfc2a2}
+.copy{margin-top:10px;background:var(--gold);border:none;padding:9px 22px;border-radius:24px;font-family:inherit;cursor:pointer}
+footer{text-align:center;color:var(--dim);margin-top:44px;font-size:14px;font-style:italic}
+</style></head><body><div class="wrap">
+<header><div class="kicker">December 23, 2026 · Blossom · Kip 267 — Kelli 264</div>
+<h1>SUCCESSLESS</h1><div class="phon">/səkˈsɛsləs/ · suk-SESS-less · adjective</div>
+<button class="say" onclick="document.getElementById('a').play()">▶ HEAR IT</button>
+<audio id="a" src="successless-say.mp3"></audio></header>
+<img class="hero" src="successless-surreal.jpg" alt="An empty winner's podium, a gold medal floating above it, confetti frozen mid-fall, and a champion's shadow with nobody to cast it">
+<section class="card"><h2>The word</h2>
+<p class="def">Without success; having failed to achieve what was attempted.</p>
+<p class="plain">The cruelest word on tonight's board — and the longest you played. Eleven letters, five distinct, and it still describes nobody at your table: <b>267 to 264</b> is not successless, that's a photo finish.</p></section>
+<section class="card"><h2>Anatomy — tap each piece</h2><div class="anatomy">
+<div class="part" onclick="this.classList.toggle('on')"><div class="frag">sub-</div><div class="gloss">Latin "under, up from below" — the same root that gives us subscribe and submerge.</div></div>
+<div class="part" onclick="this.classList.toggle('on')"><div class="frag">-cess</div><div class="gloss">From Latin cedere, "to go, to yield." Succedere meant to come up under, then to follow after — success was originally just what followed, good or bad.</div></div>
+<div class="part" onclick="this.classList.toggle('on')"><div class="frag">-less</div><div class="gloss">Old English -lēas, "free from, without." The suffix that takes the whole thing away.</div></div>
+</div><p class="plain">So <b>success</b> began as neutral — an outcome, an event that followed. Only later did it narrow to the good kind, which is why "successless" feels like a double loss: the following-after that never arrived.</p></section>
+<section class="card quiz"><h2>Quiz</h2>
+<p>What did Latin <i>succedere</i> originally mean?</p>
+<button onclick="ans(this,false)">To win a contest</button>
+<button onclick="ans(this,false)">To climb a podium</button>
+<button onclick="ans(this,true)">To come up under, to follow after</button>
+<button onclick="ans(this,false)">To be crowned with laurel</button>
+<div id="verdict"></div></section>
+<section class="card"><h2>Seed prompt</h2>
+<pre id="seed">Surreal quiet scene: an empty winner's podium in a vast dim hall, a gold medal on a ribbon floating above the top step as if worn by someone invisible, confetti frozen mid-fall in a single spotlight, and the long shadow of a celebrating champion cast across the floor with nobody there to cast it. Painterly, muted gold and deep blue, melancholic and funny at once. One quiet impossibility.</pre>
+<button class="copy" onclick="navigator.clipboard.writeText(document.getElementById('seed').textContent);this.textContent='Copied ✓'">Copy seed</button></section>
+<footer>tonight's word, kept · <a href="words-nightly-log.html" style="color:var(--gold)">the nightly log</a></footer>
+</div><script>
+function ans(b,ok){b.className=ok?'right':'wrong';
+document.getElementById('verdict').textContent=ok?'Correct — success was just what followed.':'Not quite. It meant to follow after.'}
+</script></body></html>
