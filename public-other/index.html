@@ -1,13 +1,226 @@
 <!DOCTYPE html>
-<!-- other.kipkennedy.com redirect v1.0 (2026-12-31): front door to the Drive-backed upload page (Apps Script web app, access: only Kip). Changelog: v1.0 initial redirect, replaces static placeholder. -->
+<!-- other.kipkennedy.com — v2.0 (2026-12-31)
+     Changelog: v2.0 redesign — friends-facing front door (who Kip is,
+     file drop, links to his other places); replaces v1.0 instant redirect.
+     v1.0 initial redirect to Drive-backed upload page. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Kip's file drop</title>
-<meta http-equiv="refresh" content="0; url=https://script.google.com/macros/s/AKfycbx73EAe67zSxZISRs5tz8im_41xoX3rIpoNBntJuLcTP7fzLQgEIDBxzVpCjgY9KD5dwQ/exec">
-<script>location.replace("https://script.google.com/macros/s/AKfycbx73EAe67zSxZISRs5tz8im_41xoX3rIpoNBntJuLcTP7fzLQgEIDBxzVpCjgY9KD5dwQ/exec");</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>other.kipkennedy.com — Kip's workbench annex</title>
+<meta name="description" content="Kip Kennedy's file drop and links: AI art gallery, prompt spinner, Texas 42, redpen.">
+<style>
+  :root{
+    --bg:#0a0d0b; --panel:#111613; --panel-2:#161c18;
+    --ink:#e8f0e9; --muted:#9db3a4; --faint:#6d8274;
+    --accent:#3dff8f; --accent-dim:#1d7a4a; --accent-ink:#04140a;
+    --line:#223028; --radius:14px;
+    --ease:cubic-bezier(0.2,0,0,1);
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{color-scheme:dark}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--sans); font-size:17px; line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(900px 480px at 50% -10%, rgba(61,255,143,.09), transparent 60%),
+      linear-gradient(rgba(61,255,143,.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(61,255,143,.025) 1px, transparent 1px);
+    background-size:auto, 44px 44px, 44px 44px;
+  }
+  main{max-width:680px; margin:0 auto; padding:56px 24px 72px}
+  .rise{opacity:0; transform:translateY(10px); animation:rise .6s var(--ease) forwards}
+  @keyframes rise{to{opacity:1; transform:none}}
+  .d1{animation-delay:.1s}.d2{animation-delay:.2s}.d3{animation-delay:.3s}
+  .d4{animation-delay:.4s}.d5{animation-delay:.5s}
+
+  /* beholder eye */
+  .eye-wrap{display:flex; justify-content:center; margin-bottom:28px}
+  .eye{width:132px; height:132px}
+  .stalk{stroke:var(--accent-dim); stroke-width:3; fill:none; stroke-linecap:round}
+  .mini{fill:var(--bg); stroke:var(--accent-dim); stroke-width:2.5}
+  .mini-pupil{fill:var(--accent)}
+  .orb{fill:var(--panel-2); stroke:var(--accent-dim); stroke-width:2.5}
+  .iris{fill:none; stroke:var(--accent); stroke-width:2.5}
+  .pupil{fill:var(--accent)}
+  .glint{fill:#eafff2}
+
+  .prompt{
+    font-family:var(--mono); font-size:.86rem; color:var(--muted);
+    text-align:center; margin:0 0 14px; letter-spacing:.02em;
+  }
+  .prompt .host{color:var(--accent)}
+  .cursor{
+    display:inline-block; width:.55em; height:1.05em; margin-left:2px;
+    background:var(--accent); vertical-align:text-bottom;
+    animation:blink 1.1s steps(1) infinite;
+  }
+  @keyframes blink{50%{opacity:0}}
+
+  h1{
+    margin:0 0 10px; text-align:center;
+    font-size:clamp(2rem,6vw,2.7rem); line-height:1.12;
+    letter-spacing:-.02em; font-weight:700; text-wrap:balance;
+  }
+  h1 .dim{color:var(--faint); font-weight:500}
+  .lede{
+    margin:0 auto 40px; max-width:34rem; text-align:center;
+    color:var(--muted); text-wrap:pretty;
+  }
+  .lede strong{color:var(--ink); font-weight:600}
+
+  .drop{
+    display:block; text-decoration:none; color:var(--ink);
+    background:var(--panel); border:1px solid var(--line);
+    border-radius:calc(var(--radius) + 8px); padding:8px;
+    box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 18px 40px rgba(0,0,0,.45);
+    transition:border-color .2s var(--ease), transform .15s ease-out;
+  }
+  .drop:hover{border-color:var(--accent-dim)}
+  .drop:active{transform:scale(.96); transition-duration:150ms}
+  .drop-inner{
+    border:1.5px dashed var(--accent-dim); border-radius:var(--radius);
+    padding:26px 24px; text-align:center;
+    transition:background-color .2s var(--ease), border-color .2s var(--ease);
+  }
+  .drop:hover .drop-inner{background:rgba(61,255,143,.05); border-color:var(--accent)}
+  .drop .big{
+    display:block; font-family:var(--mono); font-size:1.12rem;
+    color:var(--accent); letter-spacing:.01em; margin-bottom:6px;
+  }
+  .drop .small{display:block; color:var(--muted); font-size:.92rem}
+
+  h2{
+    font-family:var(--mono); font-size:.8rem; font-weight:600;
+    letter-spacing:.14em; text-transform:uppercase; color:var(--faint);
+    margin:48px 0 14px;
+  }
+  h2::before{content:"// "; color:var(--accent-dim)}
+  ul.links{list-style:none; margin:0; padding:0; display:grid; gap:10px}
+  ul.links a{
+    display:flex; align-items:baseline; gap:14px; text-decoration:none;
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px 18px; color:var(--ink);
+    transition:border-color .2s var(--ease), background-color .2s var(--ease), transform .15s ease-out;
+  }
+  ul.links a:hover{border-color:var(--accent-dim); background:var(--panel-2)}
+  ul.links a:active{transform:scale(.96); transition-duration:150ms}
+  ul.links .name{font-weight:600; white-space:nowrap}
+  ul.links .what{color:var(--muted); font-size:.93rem; text-wrap:pretty}
+  ul.links .arrow{
+    margin-left:auto; font-family:var(--mono); color:var(--accent-dim);
+    transition:transform .2s var(--ease), color .2s var(--ease);
+  }
+  ul.links a:hover .arrow{transform:translateX(3px); color:var(--accent)}
+  @media (max-width:520px){
+    ul.links a{flex-wrap:wrap; gap:2px 14px}
+    ul.links .what{flex-basis:100%}
+  }
+
+  footer{
+    margin-top:56px; padding-top:20px; border-top:1px solid var(--line);
+    font-family:var(--mono); font-size:.82rem; color:var(--faint);
+    display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap;
+  }
+  footer .dot{color:var(--accent)}
+  a:focus-visible{outline:2px solid var(--accent); outline-offset:3px}
+
+  @media (prefers-reduced-motion: reduce){
+    .rise{opacity:1; transform:none; animation:none}
+    .cursor{animation:none}
+    *{transition:none !important}
+  }
+</style>
 </head>
 <body>
-<p>Heading to the upload page… <a href="https://script.google.com/macros/s/AKfycbx73EAe67zSxZISRs5tz8im_41xoX3rIpoNBntJuLcTP7fzLQgEIDBxzVpCjgY9KD5dwQ/exec">Tap here if it doesn't load.</a></p>
+<main>
+  <div class="eye-wrap rise" aria-hidden="true">
+    <svg class="eye" viewBox="0 0 132 132" role="img" aria-label="">
+      <path class="stalk" d="M46 44 C 34 30, 26 24, 18 20"/>
+      <path class="stalk" d="M66 36 C 66 24, 66 16, 66 10"/>
+      <path class="stalk" d="M86 44 C 98 30, 106 24, 114 20"/>
+      <circle class="mini" cx="16" cy="18" r="8"/><circle class="mini-pupil" cx="16" cy="18" r="3"/>
+      <circle class="mini" cx="66" cy="9" r="8"/><circle class="mini-pupil" cx="66" cy="9" r="3"/>
+      <circle class="mini" cx="116" cy="18" r="8"/><circle class="mini-pupil" cx="116" cy="18" r="3"/>
+      <circle class="orb" cx="66" cy="80" r="42"/>
+      <g id="gaze">
+        <circle class="iris" cx="66" cy="80" r="20"/>
+        <circle class="pupil" cx="66" cy="80" r="9"/>
+        <circle class="glint" cx="62" cy="76" r="3"/>
+      </g>
+    </svg>
+  </div>
+
+  <p class="prompt rise d1"><span class="host">kip@other</span>:~$ whoami<span class="cursor" aria-hidden="true"></span></p>
+
+  <h1 class="rise d2">Kip Kennedy<span class="dim"> — workbench annex</span></h1>
+
+  <p class="lede rise d3">Retired technologist in Texas. I build prompt tools, AI art,
+  and small games with an AI collaborator named <strong>Ibid</strong> — that's him
+  up there, keeping an eye on things. This corner is the file drop.</p>
+
+  <a class="drop rise d4" href="https://script.google.com/macros/s/AKfycbx73EAe67zSxZISRs5tz8im_41xoX3rIpoNBntJuLcTP7fzLQgEIDBxzVpCjgY9KD5dwQ/exec">
+    <span class="drop-inner">
+      <span class="big">Open the drop →</span>
+      <span class="small">Drag, drop, done. Sign-in walled — Kip only, sorry. Friends: ask and I'll fetch.</span>
+    </span>
+  </a>
+
+  <h2 class="rise d5">Other places</h2>
+  <ul class="links rise d5">
+    <li><a href="https://ibid-make.kipkennedy.com">
+      <span class="name">ibid-make</span>
+      <span class="what">Pages Ibid and I make — word games, journals, experiments</span>
+      <span class="arrow" aria-hidden="true">→</span></a></li>
+    <li><a href="https://gallery.kipkennedy.com">
+      <span class="name">AI art gallery</span>
+      <span class="what">Browse by style, save favorites</span>
+      <span class="arrow" aria-hidden="true">→</span></a></li>
+    <li><a href="https://gostport.github.io/gadgetify-spinner">
+      <span class="name">Gadgetify Spinner</span>
+      <span class="what">214 image-prompt specimens, mixable styles</span>
+      <span class="arrow" aria-hidden="true">→</span></a></li>
+    <li><a href="https://texas42.kipkennedy.com">
+      <span class="name">Texas 42</span>
+      <span class="what">Trick-taking dominoes against three bots</span>
+      <span class="arrow" aria-hidden="true">→</span></a></li>
+    <li><a href="https://github.com/Gostport/redpen">
+      <span class="name">redpen</span>
+      <span class="what">Writing-editor skill from 20 classic frameworks</span>
+      <span class="arrow" aria-hidden="true">→</span></a></li>
+  </ul>
+
+  <footer class="rise d5">
+    <span><span class="dot">●</span> other.kipkennedy.com</span>
+    <span>built with Ibid · North Richland Hills, TX</span>
+  </footer>
+</main>
+
+<script>
+  // The eye follows your cursor. Gated on reduced-motion and fine pointers.
+  (function () {
+    var gaze = document.getElementById('gaze');
+    if (!gaze) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!window.matchMedia('(pointer: fine)').matches) return;
+    var raf = null;
+    window.addEventListener('pointermove', function (ev) {
+      if (raf) return;
+      raf = requestAnimationFrame(function () {
+        raf = null;
+        var r = gaze.getBoundingClientRect();
+        var dx = ev.clientX - (r.left + r.width / 2);
+        var dy = ev.clientY - (r.top + r.height / 2);
+        var d = Math.hypot(dx, dy) || 1;
+        var m = Math.min(7, d / 40);
+        gaze.setAttribute('transform',
+          'translate(' + (dx / d * m).toFixed(1) + ' ' + (dy / d * m).toFixed(1) + ')');
+      });
+    }, { passive: true });
+  })();
+</script>
 </body>
 </html>
